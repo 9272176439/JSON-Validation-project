@@ -1,0 +1,67 @@
+
+import json
+from typing import TypedDict
+
+
+# Define the expected data structure
+class Student(TypedDict):
+    name: str
+    age: int
+    course: str
+
+
+# JSON Schema
+SCHEMA = {
+    "name": str,
+    "age": int,
+    "course": str
+}
+
+
+# Validate JSON data
+def validate_data(data):
+    if not isinstance(data, dict):
+        raise ValueError("Output must be a JSON object")
+
+    for key, expected_type in SCHEMA.items():
+        if key not in data:
+            raise ValueError(f"Missing field: {key}")
+
+        if type(data[key]) != expected_type:
+            raise ValueError(f"Invalid type for {key}")
+
+    if data["age"] <= 0:
+        raise ValueError("Age must be positive")
+
+    return Student(
+        name=data["name"],
+        age=data["age"],
+        course=data["course"]
+    )
+
+
+# Retry path when validation fails
+def get_valid_data(outputs, max_retries=3):
+    for attempt in range(max_retries):
+        try:
+            data = json.loads(outputs[attempt])
+            return validate_data(data)
+        except (ValueError, json.JSONDecodeError, IndexError) as error:
+            print(f"Attempt {attempt + 1} failed: {error}")
+
+    raise ValueError("Could not get valid JSON after retries")
+
+
+# Example model responses
+model_outputs = [
+    '{"name": "Rahul", "age": "twenty", "course": "Computer Science"}',
+    '{"name": "Rahul", "age": 20}',
+    '{"name": "Rahul", "age": 20, "course": "Computer Science"}'
+]
+
+
+if __name__ == "__main__":
+    student = get_valid_data(model_outputs)
+
+    print("\nValid Student Data:")
+    print(student)
